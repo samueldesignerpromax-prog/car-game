@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Racing Game - Corrida Radical</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Courier New', 'Arial', monospace;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .score-panel {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 10px 20px;
+            border-radius: 10px;
+            color: #ffd700;
+            font-weight: bold;
+            font-size: 20px;
+            font-family: monospace;
+        }
+
+        .speed-panel {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 10px 20px;
+            border-radius: 10px;
+            color: #00ff00;
+            font-weight: bold;
+            font-size: 20px;
+            font-family: monospace;
+        }
+
+        .controls-info {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 8px 15px;
+            border-radius: 10px;
+            color: white;
+            font-size: 14px;
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .controls-info span {
+            color: #ffd700;
+            font-weight: bold;
+        }
+
+        canvas {
+            border: 3px solid #ffd700;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            display: block;
+            margin: 0 auto;
+            background: #2c2c2c;
+        }
+
+        .game-over-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .game-over-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            color: white;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-100px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .game-over-box h1 {
+            font-size: 48px;
+            margin-bottom: 20px;
+            color: #ff4444;
+        }
+
+        .game-over-box p {
+            font-size: 24px;
+            margin: 10px 0;
+        }
+
+        .restart-btn {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 20px;
+            margin-top: 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s;
+        }
+
+        .restart-btn:hover {
+            transform: scale(1.05);
+            background: #45a049;
+        }
+
+        .start-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1001;
+        }
+
+        .start-box {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 50px;
+            border-radius: 20px;
+            text-align: center;
+            color: white;
+            max-width: 500px;
+            margin: 20px;
+        }
+
+        .start-box h1 {
+            font-size: 48px;
+            margin-bottom: 20px;
+            color: #ffd700;
+        }
+
+        .start-box p {
+            font-size: 18px;
+            margin: 10px 0;
+            line-height: 1.5;
+        }
+
+        .start-btn {
+            background: #ffd700;
+            color: #000;
+            border: none;
+            padding: 15px 40px;
+            font-size: 24px;
+            margin-top: 30px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s;
+        }
+
+        .start-btn:hover {
+            transform: scale(1.05);
+            background: #ffed4a;
+        }
+
+        @media (max-width: 768px) {
+            .game-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .controls-info {
+                justify-content: center;
+            }
+            
+            .start-box h1 {
+                font-size: 32px;
+            }
+            
+            .start-box p {
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <div class="score-panel">🏆 PONTOS: <span id="score">0</span></div>
+            <div class="speed-panel">⚡ VELOCIDADE: <span id="speed">0</span> km/h</div>
+            <div class="controls-info">
+                <div>◀ <span>SETAS</span> ▶ para mover</div>
+                <div>🔄 <span>R</span> reiniciar</div>
+            </div>
+        </div>
+        <canvas id="gameCanvas"></canvas>
+    </div>
+
+    <script>
+        // ==================== CONFIGURAÇÕES DO JOGO ====================
+        
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Tamanho do canvas
+        canvas.width = 800;
+        canvas.height = 600;
+        
+        // ==================== CONSTANTES ====================
+        
+        const ROAD_WIDTH = 400;
+        const LANE_COUNT = 3;
+        const LANE_WIDTH = ROAD_WIDTH / LANE_COUNT;
+        const CAR_WIDTH = 50;
+        const CAR_HEIGHT = 80;
+        const OPPONENT_WIDTH = 45;
+        const OPPONENT_HEIGHT = 75;
+        
+        // Posição da estrada
+        const roadX = (canvas.width - ROAD_WIDTH) / 2;
+        
+        // ==================== VARIÁVEIS DO JOGADOR ====================
+        
+        let gameRunning = true;
+        let score = 0;
+        let speed = 5;
+        let baseSpeed = 5;
+        let frameCount = 0;
+        
+        // Jogador
+        const player = {
+            x: canvas.width / 2 - CAR_WIDTH / 2,
+            y: canvas.height - CAR_HEIGHT - 20,
+            width: CAR_WIDTH,
+            height: CAR_HEIGHT,
+            lane: 1, // 0=esquerda, 1=meio, 2=direita
+            color: '#FF4444'
+        };
+        
+        // Inimigos (carros adversários)
+        let opponents = [];
+        
+        // Efeitos visuais
+        let roadLines = [];
+        let particles = [];
+        
+        // Controles
+        const keys = {
+            ArrowLeft: false,
+            ArrowRight: false
+        };
+        
+        // ==================== INICIALIZAÇÃO ====================
+        
+        // Inicializar linhas da estrada
+        function initRoadLines() {
+            for(let i = 0; i < 20; i++) {
+                roadLines.push({
+                    y: i * 40,
+                    x: roadX + ROAD_WIDTH / 2 - 5,
+                    width: 10,
+                    height: 30
+                });
+            }
+        }
+        
+        // Criar um carro adversário
+        function createOpponent() {
+            const lane = Math.floor(Math.random() * LANE_COUNT);
+            const colors = ['#44FF44', '#4444FF', '#FFFF44', '#FF44FF', '#44FFFF'];
+            
+            opponents.push({
+                x: roadX + lane * LANE_WIDTH + (LANE_WIDTH - OPPONENT_WIDTH) / 2,
+                y: -OPPONENT_HEIGHT,
+                width: OPPONENT_WIDTH,
+                height: OPPONENT_HEIGHT,
+                lane: lane,
+                color: colors[Math.floor(Math.random() * colors.length)]
+            });
+        }
+        
+        // Criar efeito de partícula
+        function createParticles(x, y, color) {
+            for(let i = 0; i < 10; i++) {
+                particles.push({
+                    x: x + Math.random() * CAR_WIDTH,
+                    y: y + Math.random() * CAR_HEIGHT,
+                    vx: (Math.random() - 0.5) * 8,
+                    vy: (Math.random() - 0.5) * 8 - 5,
+                    life: 1,
+                    color: color
+                });
+            }
+        }
+        
+        // ==================== FÍSICA E COLISÃO ====================
+        
+        // Atualizar posição baseado na pista
+        function updatePlayerPosition() {
+            player.x = roadX + player.lane * LANE_WIDTH + (LANE_WIDTH - CAR_WIDTH) / 2;
+        }
+        
+        // Detectar colisão
+        function checkCollision() {
+            for(let i = 0; i < opponents.length; i++) {
+                const opp = opponents[i];
+                
+                // Verificar colisão retangular
+                if (player.x < opp.x + opp.width &&
+                    player.x + player.width > opp.x &&
+                    player.y < opp.y + opp.height &&
+                    player.y + player.height > opp.y) {
+                    
+                    createParticles(player.x, player.y, '#FF4444');
+                    createParticles(opp.x, opp.y, opp.color);
+                    return true;
+                }
+            }
+            return false;
+        }
+        
+        // Atualizar pontuação
+        function updateScore() {
+            score++;
+            document.getElementById('score').textContent = score;
+            
+            // Aumentar velocidade gradualmente
+            if (score % 10 === 0 && score > 0) {
+                baseSpeed = Math.min(15, baseSpeed + 0.5);
+                speed = baseSpeed;
+            }
+            
+            // Atualizar display de velocidade
+            const speedKmh = Math.floor(baseSpeed * 15);
+            document.getElementById('speed').textContent = speedKmh;
+        }
+        
+        // ==================== ATUALIZAÇÃO DO JOGO ====================
+        
+        function updateGame() {
+            if (!gameRunning) return;
+            
+            // Movimento do jogador (setas)
+            if (keys.ArrowLeft && player.lane > 0) {
+                player.lane--;
+                updatePlayerPosition();
+                keys.ArrowLeft = false; // Prevenir múltiplas mudanças
+            }
+            if (keys.ArrowRight && player.lane < LANE_COUNT - 1) {
+                player.lane++;
+                updatePlayerPosition();
+                keys.ArrowRight = false;
+            }
+            
+            // Atualizar velocidade atual
+            speed = baseSpeed;
+            
+            // Atualizar inimigos
+            for(let i = 0; i < opponents.length; i++) {
+                opponents[i].y += speed;
+                
+                // Remover inimigos que saíram da tela e adicionar pontos
+                if (opponents[i].y > canvas.height) {
+                    opponents.splice(i, 1);
+                    updateScore();
+                    i--;
+                }
+            }
+            
+            // Criar novos inimigos
+            frameCount++;
+            const spawnRate = Math.max(30, 60 - Math.floor(baseSpeed * 2));
+            if (frameCount >= spawnRate) {
+                frameCount = 0;
+                if (opponents.length < 8) { // Limitar número de inimigos
+                    createOpponent();
+                }
+            }
+            
+            // Atualizar linhas da estrada (animação)
+            for(let i = 0; i < roadLines.length; i++) {
+                roadLines[i].y += speed;
+                if (roadLines[i].y > canvas.height) {
+                    roadLines[i].y = -30;
+                }
+            }
+            
+            // Atualizar partículas
+            for(let i = 0; i < particles.length; i++) {
+                particles[i].x += particles[i].vx;
+                particles[i].y += particles[i].vy;
+                particles[i].life -= 0.02;
+                particles[i].vy += 0.3; // gravidade
+                
+                if (particles[i].life <= 0 || particles[i].y > canvas.height) {
+                    particles.splice(i, 1);
+                    i--;
+                }
+            }
+            
+            // Verificar colisão
+            if (checkCollision()) {
+                gameRunning = false;
+                showGameOver();
+            }
+        }
+        
+        // ==================== RENDERIZAÇÃO ====================
+        
+        // Desenhar estrada
+        function drawRoad() {
+            // Asfalto
+            ctx.fillStyle = '#2c2c2c';
+            ctx.fillRect(roadX, 0, ROAD_WIDTH, canvas.height);
+            
+            // Faixas laterais
+            ctx.strokeStyle = '#ffd700';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(roadX, 0);
+            ctx.lineTo(roadX, canvas.height);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(roadX + ROAD_WIDTH, 0);
+            ctx.lineTo(roadX + ROAD_WIDTH, canvas.height);
+            ctx.stroke();
+            
+            // Faixas divisórias
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([20, 30]);
+            for(let i = 1; i < LANE_COUNT; i++) {
+                const laneX = roadX + i * LANE_WIDTH;
+                ctx.beginPath();
+                ctx.moveTo(laneX, 0);
+                ctx.lineTo(laneX, canvas.height);
+                ctx.stroke();
+            }
+            ctx.setLineDash([]);
+            
+            // Linhas da estrada (animadas)
+            ctx.fillStyle = '#ffffff';
+            for(let line of roadLines) {
+                ctx.fillRect(line.x - 2, line.y, 4, line.height);
+            }
+        }
+        
+        // Desenhar carro do jogador
+        function drawPlayerCar() {
+            // Sombra
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = 'black';
+            
+            // Corpo
+            ctx.fillStyle = player.color;
+            ctx.fillRect(player.x, player.y, CAR_WIDTH, CAR_HEIGHT);
+            
+            // Janelas
+            ctx.fillStyle = '#87CEEB';
+            ctx.fillRect(player.x + 5, player.y + 10, CAR_WIDTH - 10, 25);
+            ctx.fillRect(player.x + 5, player.y + 45, CAR_WIDTH - 10, 20);
+            
+            // Faróis
+            ctx.fillStyle = '#ffff00';
+            ctx.fillRect(player.x + 5, player.y + CAR_HEIGHT - 10, 10, 8);
+            ctx.fillRect(player.x + CAR_WIDTH - 15, player.y + CAR_HEIGHT - 10, 10, 8);
+            
+            // Rodas
+            ctx.fillStyle = '#333';
+            ctx.fillRect(player.x + 5, player.y + 5, 10, 15);
+            ctx.fillRect(player.x + CAR_WIDTH - 15, player.y + 5, 10, 15);
+            ctx.fillRect(player.x + 5, player.y + CAR_HEIGHT - 20, 10, 15);
+            ctx.fillRect(player.x + CAR_WIDTH - 15, player.y + CAR_HEIGHT - 20, 10, 15);
+            
+            ctx.shadowBlur = 0;
+        }
+        
+        // Desenhar carros adversários
+        function drawOpponents() {
+            for(let opp of opponents) {
+                ctx.fillStyle = opp.color;
+                ctx.fillRect(opp.x, opp.y, opp.width, opp.height);
+                
+                // Janelas
+                ctx.fillStyle = '#87CEEB';
+                ctx.fillRect(opp.x + 5, opp.y + 10, opp.width - 10, 20);
+                
+                // Rodas
+                ctx.fillStyle = '#333';
+                ctx.fillRect(opp.x + 3, opp.y + 5, 8, 12);
+                ctx.fillRect(opp.x + opp.width - 11, opp.y + 5, 8, 12);
+                ctx.fillRect(opp.x + 3, opp.y + opp.height - 17, 8, 12);
+                ctx.fillRect(opp.x + opp.width - 11, opp.y + opp.height - 17, 8, 12);
+            }
+        }
+        
+        // Desenhar efeitos de partícula
+        function drawParticles() {
+            for(let p of particles) {
+                ctx.globalAlpha = p.life;
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x, p.y, 4, 4);
+            }
+            ctx.globalAlpha = 1;
+        }
+        
+        // Desenhar efeito de velocidade
+        function drawSpeedEffect() {
+            if (speed > 10) {
+                ctx.globalAlpha = 0.1;
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.globalAlpha = 1;
+            }
+        }
+        
+        // Desenhar pontuação no canvas
+        function drawScoreOnCanvas() {
+            ctx.font = 'bold 30px "Courier New", monospace';
+            ctx.fillStyle = '#ffffff';
+            ctx.shadowBlur = 3;
+            ctx.shadowColor = 'black';
+            ctx.fillText(`⭐ ${score}`, canvas.width - 100, 50);
+            ctx.shadowBlur = 0;
+        }
+        
+        function drawGame() {
+            // Desenhar estrada
+            drawRoad();
+            
+            // Desenhar inimigos
+            drawOpponents();
+            
+            // Desenhar jogador
+            drawPlayerCar();
+            
+            // Desenhar efeitos
+            drawSpeedEffect();
+            drawParticles();
+            drawScoreOnCanvas();
+        }
+        
+        // ==================== GAME OVER ====================
+        
+        function showGameOver() {
+            const gameOverDiv = document.createElement('div');
+            gameOverDiv.className = 'game-over-overlay';
+            gameOverDiv.innerHTML = `
+                <div class="game-over-box">
+                    <h1>💥 GAME OVER 💥</h1>
+                    <p>🏆 Pontuação Final: ${score}</p>
+                    <p>📊 Recorde: ${Math.max(score, localStorage.getItem('racingRecord') || 0)}</p>
+                    <p>🚗 Velocidade Máxima: ${Math.floor(baseSpeed * 15)} km/h</p>
+                    <button class="restart-btn" onclick="restartGame()">🔄 JOGAR NOVAMENTE</button>
+                </div>
+            `;
+            document.body.appendChild(gameOverDiv);
+            
+            // Salvar recorde
+            const record = localStorage.getItem('racingRecord') || 0;
+            if (score > record) {
+                localStorage.setItem('racingRecord', score);
+            }
+        }
+        
+        function hideGameOver() {
+            const overlay = document.querySelector('.game-over-overlay');
+            if (overlay) overlay.remove();
+        }
+        
+        // ==================== REINICIAR JOGO ====================
+        
+        function restartGame() {
+            gameRunning = true;
+            score = 0;
+            baseSpeed = 5;
+            speed = 5;
+            frameCount = 0;
+            opponents = [];
+            particles = [];
+            player.lane = 1;
+            updatePlayerPosition();
+            
+            document.getElementById('score').textContent = '0';
+            document.getElementById('speed').textContent = '0';
+            
+            // Recriar linhas da estrada
+            roadLines = [];
+            initRoadLines();
+            
+            // Criar alguns inimigos iniciais
+            for(let i = 0; i < 3; i++) {
+                setTimeout(() => createOpponent(), i * 500);
+            }
+            
+            hideGameOver();
+        }
+        
+        // ==================== CONTROLES ====================
+        
+        function handleKeyDown(e) {
+            if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                keys.ArrowLeft = true;
+            } else if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                keys.ArrowRight = true;
+            } else if (e.key === 'r' || e.key === 'R') {
+                e.preventDefault();
+                if (!gameRunning) {
+                    restartGame();
+                }
+            }
+        }
+        
+        function handleKeyUp(e) {
+            if (e.key === 'ArrowLeft') {
+                keys.ArrowLeft = false;
+            } else if (e.key === 'ArrowRight') {
+                keys.ArrowRight = false;
+            }
+        }
+        
+        // ==================== ANIMAÇÃO E TELA INICIAL ====================
+        
+        // Mostrar tela inicial
+        function showStartScreen() {
+            const startDiv = document.createElement('div');
+            startDiv.className = 'start-screen';
+            startDiv.id = 'startScreen';
+            startDiv.innerHTML = `
+                <div class="start-box">
+                    <h1>🏎️ RACING GAME 🏎️</h1>
+                    <p>⚡ Desvie dos carros e acumule pontos!</p>
+                    <p>🎮 Use as SETAS ← → para mudar de faixa</p>
+                    <p>📈 Quanto mais pontos, mais rápida fica a pista!</p>
+                    <p>🎯 Passe pelos carros para marcar pontos</p>
+                    <button class="start-btn" id="startBtn">▶ INICIAR CORRIDA</button>
+                </div>
+            `;
+            document.body.appendChild(startDiv);
+            
+            document.getElementById('startBtn').addEventListener('click', () => {
+                startDiv.remove();
+                gameRunning = true;
+                restartGame();
+            });
+        }
+        
+        // Game loop principal
+        function gameLoop() {
+            updateGame();
+            drawGame();
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // ==================== INICIALIZAÇÃO ====================
+        
+        function init() {
+            initRoadLines();
+            updatePlayerPosition();
+            
+            // Event listeners
+            window.addEventListener('keydown', handleKeyDown);
+            window.addEventListener('keyup', handleKeyUp);
+            
+            // Mostrar tela inicial
+            showStartScreen();
+            
+            // Iniciar game loop
+            gameLoop();
+        }
+        
+        // Iniciar o jogo
+        init();
+        
+        console.log('Jogo de Corrida iniciado! Use as setas para controlar o carro!');
+    </script>
+</body>
+</html>
